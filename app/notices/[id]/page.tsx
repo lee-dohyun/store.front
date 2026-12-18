@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/site";
 import { getNoticeById } from "../data";
 
@@ -14,8 +15,8 @@ function findNotice(rawId: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const notice = findNotice(id);
-  // 없는 공지에는 canonical 을 내지 않는다 — 없는 주소를 대표 주소로 신고하지 않기 위해서다.
-  if (!notice) return { title: "공지사항을 찾을 수 없습니다" };
+  // 없는 공지는 canonical 없이 404 로 보낸다 — 없는 주소를 대표 주소로 신고하지 않기 위해서다.
+  if (!notice) notFound();
   return pageMetadata({
     title: notice.title,
     description: notice.body.split("\n")[0].slice(0, 120),
@@ -27,24 +28,11 @@ export default async function NoticeDetailPage({ params }: Props) {
   const { id } = await params;
   const notice = findNotice(id);
 
-  if (!notice) {
-    return (
-      <main
-        style={{
-          minHeight: "60vh",
-          background: "var(--color-bg)",
-          color: "var(--color-text)",
-        }}
-      >
-        <div style={{ maxWidth: 760, margin: "0 auto", padding: "48px 24px 96px" }}>
-          <p className="text-muted" style={{ fontSize: 14, marginBottom: 24 }}>
-            공지사항을 찾을 수 없습니다.
-          </p>
-          <Link href="/notices">목록으로 돌아가기</Link>
-        </div>
-      </main>
-    );
-  }
+  // 없는 공지는 404 로 응답한다(store.front#117). 예전엔 안내 화면을 200 으로 내보내 검색엔진이
+  // 없는 주소를 정상 페이지로 색인할 수 있었다(soft 404). 화면은 공용 app/not-found.tsx 가 받는다.
+  // 지금 데이터는 정적 배열이라 "없음"이 확정적이다. 추후 공지 API 로 바꾸면 API 가 404 일 때만
+  // notFound() 를 부르고 5xx·네트워크 오류는 던질 것 — 일시 장애가 404 로 둔갑하면 색인에서 지워진다.
+  if (!notice) notFound();
 
   return (
     <main

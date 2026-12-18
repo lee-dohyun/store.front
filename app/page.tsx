@@ -1,6 +1,7 @@
 import { BlueprintCorners, CategoryTiles } from "@posselect/ui";
 import Image from "next/image";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import BannerCarousel from "@/components/BannerCarousel";
 import CategoryIcon from "@/components/CategoryIcon";
 import HomeQuickMenu from "@/components/HomeQuickMenu";
@@ -8,6 +9,12 @@ import { WishlistButton, WishlistProvider } from "@/components/Wishlist";
 import { topLevelCategoryLinks, type Category } from "@/lib/main-categories";
 import { fetchProductApi } from "@/lib/product-api";
 import { pageMetadata } from "@/lib/site";
+import {
+  RECENTLY_VIEWED_COOKIE_NAME,
+  getRecentlyViewedProducts,
+  parseRecentlyViewedIds,
+  type RecentlyViewedProduct,
+} from "@/lib/recently-viewed";
 
 /**
  * 이 페이지는 빌드 타임에 프리렌더하지 않는다(#53).
@@ -104,20 +111,30 @@ async function getAdCampaign(): Promise<AdCampaign | null> {
   };
 }
 
+/**
+ * 「최근 본 상품」(store.front#37). product.posselect.com 에서 본 상품 ID 를 posselect-shell 이
+ * `.posselect.com` 쿠키로 남기고, 여기서 서버 렌더한다. 쿠키가 없으면(처음 온 사용자) 영역 자체를 그리지 않는다.
+ */
+async function getRecentlyViewed(): Promise<RecentlyViewedProduct[]> {
+  const ids = parseRecentlyViewedIds((await cookies()).get(RECENTLY_VIEWED_COOKIE_NAME)?.value);
+  return ids.length > 0 ? getRecentlyViewedProducts(ids) : [];
+}
+
 export default async function Home() {
-  const [bestProducts, newProducts, productsByCategory, categories, banners, adCampaign] = await Promise.all([
+  const [bestProducts, newProducts, productsByCategory, categories, banners, adCampaign, recentlyViewed] = await Promise.all([
     getBestProducts(),
     getNewProducts(),
     getProductsByCategory(),
     getCategories(),
     getBanners(),
-    getAdCampaign()
+    getAdCampaign(),
+    getRecentlyViewed(),
   ]);
 
   const categoryMap = new Map(categories.map(c => [c.id, c.name]));
   const categoryTiles = topLevelCategoryLinks(categories).map((c) => ({ ...c, icon: <CategoryIcon name={c.label} /> }));
 
-  const renderProductList = (products: ProductSummary[]) => {
+  const renderProductList = (products: Array<Omit<ProductSummary, "categoryId">>) => {
     if (products.length === 0) {
       return <div style={{ padding: "var(--space-4)", color: "var(--color-text-muted)" }}>상품이 없습니다.</div>;
     }
@@ -181,6 +198,13 @@ export default async function Home() {
       {/* 상품 그리드 */}
       <WishlistProvider>
       <main className="container" style={{ paddingBottom: 60 }}>
+        {recentlyViewed.length > 0 && (
+          <section id="recently-viewed" style={{ marginBottom: "var(--space-8)" }}>
+            <h2 style={{ fontSize: 20, fontWeight: "bold", marginBottom: "var(--space-4)" }}>최근 본 상품</h2>
+            {renderProductList(recentlyViewed)}
+          </section>
+        )}
+
         <section style={{ marginBottom: "var(--space-8)" }}>
           <h2 style={{ fontSize: 20, fontWeight: "bold", marginBottom: "var(--space-4)" }}>베스트 상품</h2>
           {renderProductList(bestProducts)}

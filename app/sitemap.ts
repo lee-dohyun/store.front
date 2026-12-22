@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getNotices } from "@/app/notices/data";
+import { getNotices } from "@/app/notices/api";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -11,6 +11,9 @@ import { SITE_URL } from "@/lib/site";
  * 비공개 화면(/profile)과 내부 경로(/api, /health)는 넣지 않는다. lastModified 는 공지 날짜처럼
  * 실제 데이터가 있을 때만 넣는다.
  */
+// 빌드 중에는 auth-api 에 닿지 않는다. 공지를 못 읽으면 공지가 빠진 목록 대신 오류를 낸다(gateway#417).
+export const dynamic = "force-dynamic";
+
 const STATIC_PATHS = [
   "/",
   "/notices",
@@ -26,16 +29,17 @@ const STATIC_PATHS = [
   "/privacy",
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const notices = await getNotices();
   return [
     ...STATIC_PATHS.map((path) => ({
       url: `${SITE_URL}${path}`,
       changeFrequency: (path === "/" ? "daily" : "monthly") as "daily" | "monthly",
       priority: path === "/" ? 1 : 0.5,
     })),
-    ...getNotices().map((notice) => ({
-      url: `${SITE_URL}/notices/${notice.id}`,
-      lastModified: notice.date,
+    ...notices.map((notice) => ({
+      url: `${SITE_URL}/notices/${notice.publicId}`,
+      lastModified: notice.postedOn,
       changeFrequency: "yearly" as const,
       priority: 0.3,
     })),

@@ -1,71 +1,20 @@
-// 공지사항 데이터. 초기엔 정적 배열이지만, 추후 store.api에 공지사항 API가 생기면 이 모듈의
-// export만 fetch 호출로 바꾸면 되도록 목록/상세 페이지 양쪽 다 이 타입/함수로만 데이터를 얻는다.
-export interface Notice {
-  id: number;
-  category: "공지" | "이벤트" | "점검";
+/**
+ * 공지사항. 직원이 admin.posselect.com 에서 쓰고 auth.api 가 저장한다(gateway#417).
+ * 분류 값은 auth.api NoticeCategory 와 같아야 한다(gateway Wiki Glossary §6-5).
+ */
+export interface NoticeSummary {
+  publicId: string;
+  category: "NOTICE" | "EVENT" | "MAINTENANCE";
   title: string;
-  date: string; // YYYY-MM-DD
+  postedOn: string; // YYYY-MM-DD
+}
+
+export interface Notice extends NoticeSummary {
   body: string;
 }
 
-// 없는 기능을 알리는 공지는 두지 않는다(store.front#87) — 쿠폰 지급(8), 간편결제 추가(5), 무통장입금 오류(3)를 뺐다.
-// 쿠폰(gateway#334)·실결제(gateway#319)가 실제로 생기면 그때 새 공지로 쓴다. 기존 id 는 재사용하지 않는다(링크 보존).
-const NOTICES: Notice[] = [
-  {
-    id: 10,
-    category: "공지",
-    title: "개인정보처리방침 변경 안내 (2026년 12월 29일 시행)",
-    date: "2026-12-22",
-    body: "입점 문의와 광고 문의를 온라인으로 접수하기 위해 개인정보처리방침을 아래와 같이 변경합니다.\n\n· 시행일자: 2026년 12월 29일\n· 추가되는 수집 항목: 입점·광고 문의 시(필수) 회사명 또는 브랜드명, 담당자 이름, 연락처, 이메일, 문의 내용\n· 추가되는 이용 목적: 입점·광고 문의 확인, 상담, 답변 연락\n· 추가되는 보유 기간: 입점·광고 문의 기록은 처리 완료 후 1년 동안 보관한 뒤 파기\n\n입점·광고 문의를 남기지 않는 고객님의 개인정보 처리에는 달라지는 내용이 없습니다. 변경된 개인정보처리방침은 시행일부터 개인정보처리방침 페이지에서 확인하실 수 있습니다.",
-  },
-  {
-    id: 9,
-    category: "공지",
-    title: "추석 연휴 배송 및 고객센터 운영 안내",
-    date: "2026-08-20",
-    body: "다가오는 추석 연휴 기간(9/24~9/27) 동안 배송 및 고객센터 운영이 아래와 같이 변경될 예정임을 미리 안내드립니다.\n\n· 주문 마감: 9/23(수) 15시까지 결제 완료 건은 연휴 전 출고\n· 배송: 연휴 기간 중 택배사 휴무로 배송이 지연될 수 있습니다\n· 고객센터: 연휴 기간 휴무, 9/28(월)부터 정상 운영\n\n이용에 불편을 드리지 않도록 미리 준비해 주시길 바랍니다.",
-  },
-  {
-    id: 7,
-    category: "점검",
-    title: "서버 정기 점검 완료 안내",
-    date: "2026-08-16",
-    body: "보다 안정적인 서비스 제공을 위해 진행한 정기 점검이 완료되었습니다.\n\n· 점검 일시: 2026년 8월 16일(일) 02:00 ~ 04:00 (2시간)\n· 점검 내용: 서버 인프라 점검 및 성능 개선\n· 영향: 점검 시간 동안 주문/결제/로그인 등 전 서비스 이용이 일시 중단되었습니다\n\n이용에 불편을 드려 죄송했습니다.",
-  },
-  {
-    id: 6,
-    category: "공지",
-    title: "개인정보처리방침 개정 안내",
-    date: "2026-08-13",
-    body: "개인정보처리방침이 일부 개정되어 안내드립니다.\n\n· 시행일자: 2026년 8월 13일\n· 주요 변경사항: 개인정보 처리 위탁업체 목록 갱신, 보유기간 명시 방식 구체화\n\n자세한 내용은 개인정보처리방침 페이지에서 확인하실 수 있습니다.",
-  },
-  {
-    id: 4,
-    category: "이벤트",
-    title: "여름 시즌오프 특가전 (최대 40% 할인)",
-    date: "2026-07-20",
-    body: "여름 상품 시즌오프 특가전을 진행합니다.\n\n· 기간: 2026년 7월 20일 ~ 8월 3일\n· 대상: 여름 카테고리 전 상품, 최대 40% 할인\n· 특가 상품은 재고 소진 시 조기 종료될 수 있습니다\n\n많은 이용 부탁드립니다.",
-  },
-  {
-    id: 2,
-    category: "공지",
-    title: "이용약관 개정 안내",
-    date: "2026-06-15",
-    body: "이용약관이 일부 개정되어 안내드립니다.\n\n· 시행일자: 2026년 6월 15일\n· 주요 변경사항: 청약철회 절차 조항 구체화, 분쟁해결 조항 추가\n\n변경된 약관은 시행일부터 적용되며, 자세한 내용은 이용약관 페이지에서 확인하실 수 있습니다.",
-  },
-  {
-    id: 1,
-    category: "공지",
-    title: "PosSelect 서비스를 시작합니다",
-    date: "2026-05-01",
-    body: "안녕하세요, PosSelect입니다.\n\n저희 PosSelect가 정식으로 서비스를 시작했습니다. 다양한 카테고리의 상품을 합리적인 가격에 만나보실 수 있으며, 앞으로도 더 나은 쇼핑 경험을 드릴 수 있도록 노력하겠습니다.\n\n많은 관심과 이용 부탁드립니다.",
-  },
-];
-
-export function getNotices(): Notice[] {
-  return [...NOTICES].sort((a, b) => (a.date < b.date ? 1 : -1));
-}
-
-export function getNoticeById(id: number): Notice | undefined {
-  return NOTICES.find((n) => n.id === id);
-}
+export const NOTICE_CATEGORY_LABEL: Record<NoticeSummary["category"], string> = {
+  NOTICE: "공지",
+  EVENT: "이벤트",
+  MAINTENANCE: "점검",
+};

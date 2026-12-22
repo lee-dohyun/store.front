@@ -39,6 +39,8 @@
   `next.config.ts` rewrite(`/` → `/home/main`) 조합으로 빌드 타임 API 호출을 0건으로 유지하면서
   런타임 첫 요청부터 60초 ISR 캐시로 응답한다. 사용자별 「최근 본 상품」(`posselect_rv` 쿠키)은
   클라이언트 `RecentlyViewedSection` + `GET /api/recently-viewed`로 분리돼 있다.
+- **`/notices`·`/notices/[id]`·`/faq`·`/sitemap.xml` 는 매 요청 서버 렌더한다**(gateway#417). `lib/auth-api.ts` 가 auth-api 를
+  직접 부르므로 `allow-auth-api` ingress 에 `app: store-front` 가 있어야 하고, 네 곳 모두 `force-dynamic` 을 지우면 안 된다(빌드가 내부 주소를 부르다 실패하고, 관리 화면에서 고친 글이 바로 보이지 않는다).
 
 ### 2. 이 호스트는 게이트웨이에서 쓰기 요청이 전부 차단돼 있다
 

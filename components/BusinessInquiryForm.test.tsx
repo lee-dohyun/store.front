@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import PartnersPage from "@/app/partners/page";
 import AdsPage from "@/app/ads/page";
+import PrivacyPage from "@/app/privacy/page";
 
 function fill(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -31,6 +32,16 @@ afterEach(() => {
 });
 
 describe("입점·광고 문의 폼(gateway#412)", () => {
+  // 보유 기간은 auth.api BusinessInquiryService 의 삭제 기준과 같아야 한다.
+  it("폼 안내와 처리방침이 같은 보유 기간을 말한다", () => {
+    render(<PartnersPage />);
+    expect(screen.getByText(/보유 기간: 처리 완료 후 1년/)).toBeInTheDocument();
+    cleanup();
+    render(<PrivacyPage />);
+    expect(screen.getByText(/입점·광고 문의 기록은 처리 완료 후 1년 동안 보관한 뒤 파기합니다/)).toBeInTheDocument();
+    expect(screen.getByText("시행일자 2026. 12. 29.")).toBeInTheDocument();
+  });
+
   it("입점 문의를 서버로 보내고 접수 번호를 보여 준다", async () => {
     const { fn, body } = mockFetch(201);
     render(<PartnersPage />);

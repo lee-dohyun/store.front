@@ -131,6 +131,7 @@ export default function BusinessInquiryForm(props: BusinessInquiryFormProps) {
               <ul id="privacy-consent-notice" style={{ fontSize: 13, paddingLeft: 18, marginBottom: 12 }}>
                 <li>수집 항목: {props.companyLabel}, 담당자 이름, 연락처, 이메일, {props.contentLabel}</li>
                 <li>이용 목적: {props.privacyPurpose}</li>
+                <li>보유 기간: 처리 완료 후 1년. 기간이 지나면 지웁니다.</li>
                 <li>동의를 거부할 수 있습니다. 다만 동의하지 않으면 문의를 접수할 수 없습니다.</li>
                 <li>
                   자세한 내용은{" "}

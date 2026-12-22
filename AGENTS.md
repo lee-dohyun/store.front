@@ -36,6 +36,8 @@
   빌드 타임에 내부 API를 부르지 않는 것이 두 증상의 유일한 공통 해법이다.
   `next: { revalidate }`가 붙은 fetch는 `force-dynamic` 아래에서도 캐시되므로
   (Next 15는 캐시 설정이 **없는** fetch만 no-store로 덮는다) 상위 API 호출은 매 요청이 아니다.
+- **`/notices`·`/notices/[id]`·`/faq`·`/sitemap.xml` 도 같은 구조다**(gateway#417). `lib/auth-api.ts` 가 auth-api 를
+  직접 부르므로 `allow-auth-api` ingress 에 `app: store-front` 가 있어야 하고, 네 곳 모두 `force-dynamic` 을 지우면 안 된다.
 
 ### 2. 이 호스트는 게이트웨이에서 쓰기 요청이 전부 차단돼 있다
 

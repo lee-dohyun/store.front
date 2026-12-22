@@ -1,13 +1,20 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { buildFaqJsonLd, faqData } from "./data";
+import { afterEach, describe, expect, it } from "vitest";
+import { buildFaqJsonLd, type Faq } from "./data";
 import FaqList from "./FaqList";
+
+afterEach(cleanup);
+
+const faqData: Faq[] = [
+  { publicId: "a", category: "DELIVERY", question: "배송지를 변경할 수 있나요?", answer: "마이페이지 > 주문 상세의 '취소'에서\n취소하세요." },
+  { publicId: "b", category: "MEMBER", question: "탈퇴는 어떻게 하나요?", answer: "<b>마이페이지</b>에서 하세요." },
+];
 
 describe("FAQ 서버 렌더(store.front#104)", () => {
   it("스크립트 없이 받은 HTML 에 모든 답변 문구가 들어 있다", () => {
     // 크롤러가 받는 HTML 은 > ' 등을 엔티티로 바꿔 싣는다 — 원문과 비교하려고 되돌린다.
-    const html = renderToString(<FaqList />)
+    const html = renderToString(<FaqList faqs={faqData} />)
       .replace(/&gt;/g, ">")
       .replace(/&lt;/g, "<")
       .replace(/&#x27;/g, "'")
@@ -20,11 +27,19 @@ describe("FAQ 서버 렌더(store.front#104)", () => {
   });
 
   it("답변은 접힌 <details> 안에 렌더된다", () => {
-    const { container } = render(<FaqList />);
+    const { container } = render(<FaqList faqs={faqData} />);
     const items = container.querySelectorAll("details.faq-item");
     expect(items).toHaveLength(faqData.length);
     items.forEach((d) => expect(d.hasAttribute("open")).toBe(false));
     expect(screen.getByText(faqData[0].question)).toBeTruthy();
+  });
+
+  it("글이 있는 분류만 필터로 보이고, 고르면 그 분류만 남는다", () => {
+    render(<FaqList faqs={faqData} />);
+    expect(screen.queryByLabelText("주문/결제")).toBeNull();
+    fireEvent.click(screen.getByLabelText("회원"));
+    expect(screen.queryByText(faqData[0].question)).toBeNull();
+    expect(screen.getByText(faqData[1].question)).toBeTruthy();
   });
 });
 

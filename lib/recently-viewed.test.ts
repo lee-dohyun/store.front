@@ -1,5 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getRecentlyViewedProducts, parseRecentlyViewedIds } from "./recently-viewed";
+import {
+  getRecentlyViewedProducts,
+  parseRecentlyViewedIds,
+  readRecentlyViewedCookie,
+} from "./recently-viewed";
+
+describe("readRecentlyViewedCookie", () => {
+  it("extracts posselect_rv value from a cookie string", () => {
+    expect(readRecentlyViewedCookie("foo=1; posselect_rv=12.7.3; bar=2")).toBe("12.7.3");
+  });
+
+  it("ignores similarly prefixed cookie names and returns undefined when absent", () => {
+    expect(readRecentlyViewedCookie("posselect_rv_extra=99; other=1")).toBeUndefined();
+    expect(readRecentlyViewedCookie("")).toBeUndefined();
+  });
+
+  it("decodes URI-encoded values and falls back on malformed encoding", () => {
+    expect(readRecentlyViewedCookie("posselect_rv=12%2E7")).toBe("12.7");
+    expect(readRecentlyViewedCookie("posselect_rv=%E0%A4%A")).toBe("%E0%A4%A");
+  });
+});
 
 describe("parseRecentlyViewedIds", () => {
   it("returns ids in cookie order (most recent first)", () => {

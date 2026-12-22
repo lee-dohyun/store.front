@@ -11,7 +11,8 @@ posselect.com 쇼핑몰의 **메인/랜딩 프론트엔드**. Next.js 15(App Rou
 | 경로 | 내용 |
 | --- | --- |
 | `/` | 메인 — 배너, 베스트/신상품, 카테고리별 상품 |
-| `/notices`, `/notices/[id]` | 공지사항 (`app/notices/data.ts`의 정적 데이터) |
+| `/notices`, `/notices/[id]` | 공지사항 — auth-api 에서 매 요청 읽는다(글 관리는 admin.front, gateway#417) |
+| `/faq` | 자주 묻는 질문 — 위와 같다 |
 | `/terms`, `/privacy` | 이용약관 / 개인정보처리방침 |
 | `/profile` | 프로필 |
 | `/health` | 헬스체크 (`{"status":"ok"}`) |

@@ -3,12 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Pagination } from "@posselect/ui";
-import { getNotices } from "./data";
+import { NOTICE_CATEGORY_LABEL, type NoticeSummary } from "./data";
 
 const PAGE_SIZE = 5;
 
-export default function NoticesList() {
-  const notices = getNotices();
+export default function NoticesList({ notices }: { notices: NoticeSummary[] }) {
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(notices.length / PAGE_SIZE));
   const pageItems = notices.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -32,9 +31,9 @@ export default function NoticesList() {
           <>
             <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
               {pageItems.map((notice) => (
-                <li key={notice.id} style={{ borderBottom: "1px solid var(--color-divider)" }}>
+                <li key={notice.publicId} style={{ borderBottom: "1px solid var(--color-divider)" }}>
                   <Link
-                    href={`/notices/${notice.id}`}
+                    href={`/notices/${notice.publicId}`}
                     style={{
                       display: "flex",
                       alignItems: "baseline",
@@ -48,11 +47,11 @@ export default function NoticesList() {
                       className="tag"
                       style={{ flexShrink: 0, fontSize: 11 }}
                     >
-                      {notice.category}
+                      {NOTICE_CATEGORY_LABEL[notice.category]}
                     </span>
                     <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{notice.title}</span>
                     <span className="text-muted" style={{ flexShrink: 0, fontSize: 12 }}>
-                      {notice.date}
+                      {notice.postedOn}
                     </span>
                   </Link>
                 </li>

@@ -155,10 +155,12 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
   const categoryTiles = topLevelCategoryLinks(categories).map((c) => ({ ...c, icon: <CategoryIcon name={c.label} /> }));
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg)", color: "var(--color-text)" }}>
+    <main style={{ minHeight: "100vh", background: "var(--color-bg)", color: "var(--color-text)" }}>
+      <h1 className="sr-only">PosSelect 쇼핑몰</h1>
       {/* 신뢰 안내 바 */}
       <div className="trust-bar">
-        <div className="container trust-bar-items">
+        {/* 좁은 화면에서 가로로 스크롤되므로 키보드로도 닿아야 한다(gateway#421). */}
+        <div className="container trust-bar-items" role="region" aria-label="쇼핑 안내" tabIndex={0}>
           {TRUST_POINTS.map((t) => (
             <span key={t} className="trust-bar-item">
               ✓ {t}
@@ -176,12 +178,12 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
 
       {/* 대분류 카테고리 바로가기 */}
       <div className="container" style={{ marginBlock: "var(--space-6)" }}>
-        <CategoryTiles items={categoryTiles} />
+        <CategoryTiles items={categoryTiles} label="카테고리 바로가기" />
       </div>
 
       {/* 상품 그리드 */}
       <WishlistProvider>
-        <main className="container" style={{ paddingBottom: 60 }}>
+        <div className="container" style={{ paddingBottom: 60 }}>
           <RecentlyViewedSection />
 
           <section style={{ marginBottom: "var(--space-8)" }}>
@@ -255,10 +257,10 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
               </section>
             );
           })}
-        </main>
+        </div>
       </WishlistProvider>
 
       <HomeQuickMenu />
-    </div>
+    </main>
   );
 }

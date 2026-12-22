@@ -16,6 +16,9 @@ interface Banner {
 
 const SWIPE_THRESHOLD_PX = 50;
 
+// 배너 색은 관리자가 정한 값(DB)이라 밝을 수 있다(highlight-600 위 흰 글자는 4.1:1). 흰 글자가 읽히도록 조금 어둡게 깐다.
+const heroBackground = (bgColor: string) => `color-mix(in srgb, ${bgColor} 85%, black)`;
+
 // 서버 렌더·하이드레이션 중엔 false, 하이드레이션이 끝난 뒤 클라이언트에서만 true.
 // 랜덤 셔플을 서버와 클라이언트가 다르게 그리면 하이드레이션이 어긋나므로 이 시점 이후에만 섞는다.
 const subscribeNoop = () => () => {};
@@ -96,13 +99,13 @@ export default function BannerCarousel({ initialBanners }: { initialBanners: Ban
       const b = initialBanners[0];
       return (
         <Link href={b.link} style={{ textDecoration: "none" }}>
-          <div className="card blueprint elev-md hero" style={{ background: b.bgColor, cursor: "pointer", position: "relative" }}>
+          <div className="card blueprint elev-md hero" style={{ background: heroBackground(b.bgColor), cursor: "pointer", position: "relative" }}>
             <BlueprintCorners />
             <div className="hero-title" style={{ color: "#fff" }}>{b.title}</div>
-            <div className="hero-sub" style={{ color: "rgba(255,255,255,0.8)" }}>{b.subtitle}</div>
+            <div className="hero-sub" style={{ color: "#fff" }}>{b.subtitle}</div>
             {b.imageUrl && (
               <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "50%", opacity: 0.2 }}>
-                <Image src={b.imageUrl} alt="banner" fill style={{ objectFit: "cover" }} />
+                <Image src={b.imageUrl} alt="" fill style={{ objectFit: "cover" }} />
               </div>
             )}
           </div>
@@ -123,19 +126,19 @@ export default function BannerCarousel({ initialBanners }: { initialBanners: Ban
       onPointerCancel={endDrag}
     >
       <Link href={currentBanner.link} style={{ textDecoration: "none" }} onClick={handleLinkClick} draggable={false}>
-        <div className="card blueprint elev-md hero" style={{ background: currentBanner.bgColor, cursor: "pointer", transition: "background-color 0.5s ease" }}>
+        <div className="card blueprint elev-md hero" style={{ background: heroBackground(currentBanner.bgColor), cursor: "pointer", transition: "background-color 0.5s ease" }}>
           <BlueprintCorners />
           <div className="hero-title" style={{ color: "#fff", position: "relative", zIndex: 10 }}>{currentBanner.title}</div>
-          <div className="hero-sub" style={{ color: "rgba(255,255,255,0.8)", position: "relative", zIndex: 10 }}>{currentBanner.subtitle}</div>
+          <div className="hero-sub" style={{ color: "#fff", position: "relative", zIndex: 10 }}>{currentBanner.subtitle}</div>
           {currentBanner.imageUrl && (
             <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "50%", opacity: 0.2 }}>
-              <Image src={currentBanner.imageUrl} alt="banner" fill style={{ objectFit: "cover" }} />
+              <Image src={currentBanner.imageUrl} alt="" fill style={{ objectFit: "cover" }} />
             </div>
           )}
         </div>
       </Link>
       {banners.length > 1 && (
-        <div style={{ position: "absolute", bottom: "16px", left: "0", right: "0", display: "flex", justifyContent: "center", gap: "8px", zIndex: 20 }}>
+        <div style={{ position: "absolute", bottom: "8px", left: "0", right: "0", display: "flex", justifyContent: "center", zIndex: 20 }}>
           {banners.map((_, idx) => (
             <button
               key={idx}
@@ -143,16 +146,10 @@ export default function BannerCarousel({ initialBanners }: { initialBanners: Ban
                 e.preventDefault();
                 setCurrentIndex(idx);
               }}
-              style={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "50%",
-                background: currentIndex === idx ? "#fff" : "rgba(255,255,255,0.5)",
-                border: "none",
-                cursor: "pointer",
-                padding: 0
-              }}
-              aria-label={`Go to slide ${idx + 1}`}
+              type="button"
+              className="hero-dot"
+              aria-current={currentIndex === idx}
+              aria-label={`배너 ${idx + 1} 보기`}
             />
           ))}
         </div>

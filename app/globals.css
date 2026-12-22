@@ -32,7 +32,7 @@
   color: #fff;
 }
 .hero-title { font-family: var(--font-heading); font-weight: 600; font-size: 24px; }
-.hero-sub { font-size: 14px; opacity: 0.85; margin-top: var(--space-2); }
+.hero-sub { font-size: 14px; margin-top: var(--space-2); }
 
 .product-card-media {
   aspect-ratio: 1;
@@ -40,7 +40,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-neutral-600);
+  color: var(--color-neutral-700);
   font-size: 13px;
 }
 /* 카드(링크) 위에 찜 하트를 띄우기 위한 래퍼. 그리드 칸 높이를 카드가 그대로 채우게 한다. */
@@ -71,6 +71,15 @@
 
   .product-card-price { font-size: 15px; }
 }
+
+/* 배너 이동 점: 보이는 점은 8px 이지만 누르는 영역은 24px(WCAG 2.2 target size). */
+.hero-dot {
+  width: 24px; height: 24px; padding: 8px; border: 0; background: none; cursor: pointer;
+}
+.hero-dot::before {
+  content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.5);
+}
+.hero-dot[aria-current="true"]::before { background: #fff; }
 
 /* FAQ 펼침 표시(store.front#104). <details> 기본 삼각형을 숨기고 +/− 로 바꾼다 — 열림 상태를 JS 없이 CSS 가 읽는다. */
 .faq-item > summary { list-style: none; }

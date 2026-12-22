@@ -23,7 +23,7 @@ export interface ProductCardItem {
  */
 export default function ProductCardGrid({ products }: { products: ProductCardItem[] }) {
   if (products.length === 0) {
-    return <div style={{ padding: "var(--space-4)", color: "var(--color-text-muted)" }}>상품이 없습니다.</div>;
+    return <div className="text-muted" style={{ padding: "var(--space-4)" }}>상품이 없습니다.</div>;
   }
 
   return (
@@ -38,7 +38,7 @@ export default function ProductCardGrid({ products }: { products: ProductCardIte
                 {p.thumbnailUrl ? (
                   <Image src={p.thumbnailUrl} alt={p.name} fill style={{ objectFit: "cover" }} sizes="(max-width: 768px) 100vw, 33vw" />
                 ) : (
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#999" }}>이미지 없음</div>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>이미지 없음</div>
                 )}
               </div>
               <div className="product-card-body">

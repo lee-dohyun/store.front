@@ -15,6 +15,7 @@ export default function AdsPage() {
       contentLabel="광고 목적 및 내용"
       contentPlaceholder="진행하고자 하는 광고의 목적, 예산 규모, 기간 등을 적어주세요."
       submitLabel="광고 문의하기"
+      privacyPurpose="광고 문의 확인, 상담, 답변 연락"
     />
   );
 }

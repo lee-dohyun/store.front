@@ -22,6 +22,7 @@ function mockFetch(...statuses: number[]) {
   return { fn, body: (call: number) => JSON.parse(fn.mock.calls[call][1].body as string) };
 }
 
+const consent = () => screen.getByRole("checkbox", { name: "(필수) 개인정보 수집·이용에 동의합니다" });
 const submit = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 afterEach(() => {
@@ -36,6 +37,7 @@ describe("입점·광고 문의 폼(gateway#412)", () => {
     fill("회사명", " 테스트상사 ");
     fillCommon();
     fill("문의 내용", "입점하고 싶습니다");
+    fireEvent.click(consent());
     submit("문의 접수하기");
 
     expect(await screen.findByText("receipt-1")).toBeInTheDocument();
@@ -50,7 +52,32 @@ describe("입점·광고 문의 폼(gateway#412)", () => {
       email: "hong@example.com",
       content: "입점하고 싶습니다",
       website: "",
+      privacyConsent: true,
     });
+  });
+
+  it.each([
+    ["입점", PartnersPage, "회사명", "문의 내용", "문의 접수하기"],
+    ["광고", AdsPage, "회사명/브랜드명", "광고 목적 및 내용", "광고 문의하기"],
+  ])("%s 문의는 개인정보 동의가 기본 해제이고, 동의하지 않으면 보내지 않는다", async (_, Page, company, content, button) => {
+    const { fn } = mockFetch(201);
+    render(<Page />);
+    fill(company, "테스트상사");
+    fillCommon();
+    fill(content, "문의합니다");
+    expect(consent()).not.toBeChecked();
+    expect(screen.getByRole("link", { name: /개인정보처리방침/ })).toHaveAttribute("href", "/privacy");
+
+    submit(button);
+    expect(screen.getByRole("alert")).toHaveTextContent("동의해야 문의를 접수할 수 있습니다");
+    expect(consent()).toHaveFocus();
+    expect(consent()).toBeInvalid();
+    expect(fn).not.toHaveBeenCalled();
+
+    fireEvent.click(consent());
+    expect(screen.queryByRole("alert")).toBeNull();
+    submit(button);
+    expect(await screen.findByText("receipt-1")).toBeInTheDocument();
   });
 
   it("실패하면 입력을 지우지 않고, 같은 내용은 같은 키로·고친 내용은 새 키로 다시 보낸다", async () => {
@@ -59,6 +86,7 @@ describe("입점·광고 문의 폼(gateway#412)", () => {
     fill("회사명/브랜드명", "테스트상사");
     fillCommon();
     fill("광고 목적 및 내용", "배너 광고");
+    fireEvent.click(consent());
     submit("광고 문의하기");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("문의를 접수하지 못했습니다");

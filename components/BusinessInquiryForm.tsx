@@ -15,6 +15,8 @@ export interface BusinessInquiryFormProps {
   contentLabel: string;
   contentPlaceholder: string;
   submitLabel: string;
+  /** 개인정보 이용 목적. 폼마다 다르다. */
+  privacyPurpose: string;
 }
 
 const FIELDS = ["companyName", "contactName", "phone", "email", "content", "website"] as const;
@@ -34,6 +36,8 @@ function errorMessage(status: number): string {
 export default function BusinessInquiryForm(props: BusinessInquiryFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [consentError, setConsentError] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   // 응답을 못 받고 같은 내용을 다시 보내면 같은 키를 써서 두 번 접수되지 않게 한다. 내용을 고치면 새 문의다.
   const lastAttempt = useRef<{ content: string; requestId: string } | null>(null);
@@ -41,6 +45,11 @@ export default function BusinessInquiryForm(props: BusinessInquiryFormProps) {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
+    if (!consentRef.current?.checked) {
+      setConsentError(true);
+      consentRef.current?.focus();
+      return;
+    }
     const form = new FormData(e.currentTarget);
     const values = Object.fromEntries(FIELDS.map((name) => [name, String(form.get(name) ?? "").trim()]));
     const content = JSON.stringify(values);
@@ -54,7 +63,7 @@ export default function BusinessInquiryForm(props: BusinessInquiryFormProps) {
       const res = await fetch("/api/business-inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestId: lastAttempt.current.requestId, type: props.type, ...values }),
+        body: JSON.stringify({ requestId: lastAttempt.current.requestId, type: props.type, ...values, privacyConsent: true }),
       });
       if (res.status !== 201) {
         setError(errorMessage(res.status));
@@ -115,6 +124,39 @@ export default function BusinessInquiryForm(props: BusinessInquiryFormProps) {
             <div aria-hidden="true" style={{ display: "none" }}>
               <input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
             </div>
+            <section aria-labelledby="privacy-consent-title">
+              <h2 id="privacy-consent-title" style={{ fontSize: 15, marginBottom: 8 }}>
+                개인정보 수집·이용 안내
+              </h2>
+              <ul id="privacy-consent-notice" style={{ fontSize: 13, paddingLeft: 18, marginBottom: 12 }}>
+                <li>수집 항목: {props.companyLabel}, 담당자 이름, 연락처, 이메일, {props.contentLabel}</li>
+                <li>이용 목적: {props.privacyPurpose}</li>
+                <li>동의를 거부할 수 있습니다. 다만 동의하지 않으면 문의를 접수할 수 없습니다.</li>
+                <li>
+                  자세한 내용은{" "}
+                  <a href="/privacy" target="_blank" rel="noopener" style={{ textDecoration: "underline" }}>
+                    개인정보처리방침(새 창)
+                  </a>
+                  에서 볼 수 있습니다.
+                </li>
+              </ul>
+              <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <input
+                  ref={consentRef}
+                  type="checkbox"
+                  aria-required="true"
+                  aria-invalid={consentError}
+                  aria-describedby={consentError ? "privacy-consent-notice privacy-consent-error" : "privacy-consent-notice"}
+                  onChange={(e) => e.target.checked && setConsentError(false)}
+                />
+                (필수) 개인정보 수집·이용에 동의합니다
+              </label>
+              {consentError && (
+                <p id="privacy-consent-error" role="alert" style={{ color: "var(--color-danger)", marginTop: 8 }}>
+                  개인정보 수집·이용에 동의해야 문의를 접수할 수 있습니다.
+                </p>
+              )}
+            </section>
             {error && (
               <p role="alert" style={{ color: "var(--color-danger)" }}>
                 {error}

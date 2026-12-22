@@ -15,6 +15,7 @@ export default function PartnersPage() {
       contentLabel="문의 내용"
       contentPlaceholder="취급하시는 주요 상품과 입점 관련 문의사항을 상세히 적어주세요."
       submitLabel="문의 접수하기"
+      privacyPurpose="입점 문의 확인, 상담, 답변 연락"
     />
   );
 }

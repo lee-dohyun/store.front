@@ -35,8 +35,9 @@ const HeadsetIcon = () => (
  * 768px 이하는 하단 탭바, 769~1339px 는 레일을 숨기고(본문 옆에 여백이 없어 오른쪽 열을 덮는다)
  * 맨 위로 버튼만 남기며, 1340px 이상에서 오른쪽 레일로 보인다.
  *
- * "최근 본 상품"은 퀵메뉴에 넣지 않았다 — 메인 본문의 「최근 본 상품」 영역(app/page.tsx)이 맡는다.
- * 그 영역은 posselect-shell 이 남기는 `.posselect.com` 쿠키(상품 ID)를 서버에서 읽는다(store.front#37).
+ * "최근 본 상품"은 퀵메뉴에 넣지 않았다 — 메인 본문의 「최근 본 상품」 영역(`RecentlyViewedSection`)이 맡는다.
+ * 그 영역은 posselect-shell 이 남기는 `.posselect.com` 쿠키(상품 ID)를 클라이언트에서 확인한 뒤
+ * 값이 있을 때만 `GET /api/recently-viewed` 로 조회한다(store.front#37, #122).
  */
 export default function HomeQuickMenu({
   navigate = (href: string) => window.location.assign(href),

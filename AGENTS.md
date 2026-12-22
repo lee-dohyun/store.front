@@ -17,7 +17,8 @@
 
 ### 1. 메인 페이지는 게이트웨이가 아니라 클러스터 내부로 직접 나간다 → NetworkPolicy가 곧 장애 지점
 
-`app/page.tsx`는 서버 컴포넌트이고, `lib/product-api.ts`의 `fetchProductApi()`가
+메인 페이지(`/`)는 `next.config.ts`의 내부 rewrite로 `app/home/[slot]/page.tsx`(`slot === "main"`)가
+처리하는 서버 컴포넌트이고, `lib/product-api.ts`의 `fetchProductApi()`가
 `PRODUCT_API_URL`(기본 `http://product-api.customer.svc.cluster.local:8080`)로 **직접** 호출한다.
 브라우저에서 동일 출처로 부르는 다른 프론트와 다르다.
 
@@ -29,15 +30,17 @@
   빈 화면이 아니라 500이 된다. **이 동작을 `catch`로 되돌리지 말 것** — #41이 의도적으로 없앤 것이다.
   화면은 `app/error.tsx`가 받아 "일시적인 오류 + 재시도" 안내로 바꾼다(#57). 응답 코드는 그대로
   500이라 모니터링에서 장애는 여전히 보인다.
-- **`app/page.tsx`의 `export const dynamic = "force-dynamic"`을 지우지 말 것**(#53). 이게 없으면
-  Next가 이 페이지를 빌드 타임에 프리렌더하려 들고, GitHub 호스티드 러너에서는 위 내부 주소가
-  해석되지 않아 **Docker 빌드가 통째로 실패한다**(= 이 저장소의 모든 배포가 멈춘다).
-  예외를 삼키도록 되돌리면 빌드는 살지만 이번엔 "빈 쇼핑몰" HTML이 이미지에 구워진다(#41).
-  빌드 타임에 내부 API를 부르지 않는 것이 두 증상의 유일한 공통 해법이다.
-  `next: { revalidate }`가 붙은 fetch는 `force-dynamic` 아래에서도 캐시되므로
-  (Next 15는 캐시 설정이 **없는** fetch만 no-store로 덮는다) 상위 API 호출은 매 요청이 아니다.
-- **`/notices`·`/notices/[id]`·`/faq`·`/sitemap.xml` 도 같은 구조다**(gateway#417). `lib/auth-api.ts` 가 auth-api 를
-  직접 부르므로 `allow-auth-api` ingress 에 `app: store-front` 가 있어야 하고, 네 곳 모두 `force-dynamic` 을 지우면 안 된다.
+- **메인 페이지를 정적 `app/page.tsx`로 되돌리거나 `generateStaticParams()`에 `"main"`을 넣지 말 것**(#53, #122).
+  빌드 타임 프리렌더가 걸리면 GitHub 호스티드 러너에서는 위 내부 주소가 해석되지 않아 **Docker 빌드가
+  통째로 실패한다**(= 이 저장소의 모든 배포가 멈춘다). 예외를 삼키도록 되돌리면 빌드는 살지만 이번엔
+  "빈 쇼핑몰" HTML이 이미지에 구워진다(#41). 반대로 `force-dynamic` + `cookies()`를 메인 서버 컴포넌트에
+  다시 넣으면 매 요청 HTML SSR로 CPU가 포화된다(gateway#336, store.front#122).
+  동적 세그먼트(`app/home/[slot]/page.tsx`) + `generateStaticParams() => []` + `revalidate = 60` +
+  `next.config.ts` rewrite(`/` → `/home/main`) 조합으로 빌드 타임 API 호출을 0건으로 유지하면서
+  런타임 첫 요청부터 60초 ISR 캐시로 응답한다. 사용자별 「최근 본 상품」(`posselect_rv` 쿠키)은
+  클라이언트 `RecentlyViewedSection` + `GET /api/recently-viewed`로 분리돼 있다.
+- **`/notices`·`/notices/[id]`·`/faq`·`/sitemap.xml` 는 매 요청 서버 렌더한다**(gateway#417). `lib/auth-api.ts` 가 auth-api 를
+  직접 부르므로 `allow-auth-api` ingress 에 `app: store-front` 가 있어야 하고, 네 곳 모두 `force-dynamic` 을 지우면 안 된다(빌드가 내부 주소를 부르다 실패하고, 관리 화면에서 고친 글이 바로 보이지 않는다).
 
 ### 2. 이 호스트는 게이트웨이에서 쓰기 요청이 전부 차단돼 있다
 

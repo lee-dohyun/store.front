@@ -18,6 +18,7 @@ const STATIC_PATHS = [
   "/",
   "/notices",
   "/faq",
+  "/guide",
   "/shipping",
   "/youth-policy",
   "/safe-trade",

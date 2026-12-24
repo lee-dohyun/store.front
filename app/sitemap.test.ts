@@ -15,6 +15,7 @@ describe("sitemap", () => {
     expect(urls.every((u) => u.startsWith("https://www.posselect.com/"))).toBe(true);
     expect(urls).toContain("https://www.posselect.com/");
     expect(urls).toContain("https://www.posselect.com/faq");
+    expect(urls).toContain("https://www.posselect.com/guide");
     expect(urls).toHaveLength(new Set(urls).size);
     expect(entries.find((e) => e.url.endsWith("/notices/9"))?.lastModified).toBe("2026-08-20");
     expect(urls.some((u) => u.includes("/profile") || u.includes("/api") || u.includes("/health"))).toBe(false);

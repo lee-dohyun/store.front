@@ -29,6 +29,7 @@ RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v* \
 # .next 는 런타임 사용자 소유여야 한다: ISR 이 재생성한 페이지를 여기에 쓰는데, 못 쓰면 조용히
 # 옛 페이지만 계속 내보낸다(c3f3c2e).
 COPY --from=builder /app/public ./public
+COPY --from=builder /app/docs/user-guide ./docs/user-guide
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # 서버 로그를 한 줄 JSON 으로 바꾸는 로거. Next 보다 먼저 올라가야 기동 로그까지 잡힌다(posselect-shell#20).

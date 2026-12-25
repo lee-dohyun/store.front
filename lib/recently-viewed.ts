@@ -29,6 +29,12 @@ interface ProductDetail {
   price: number;
   stockQuantity: number;
   images?: { imageUrl: string }[];
+  listPrice?: number | null;
+  ratingAvg?: number | null;
+  reviewCount?: number | null;
+  shippingBadge?: string | null;
+  freeShipping?: boolean;
+  brand?: string | null;
 }
 
 /**
@@ -41,10 +47,11 @@ interface ProductDetail {
  * @author leedohyun
  * @since 2026-12-18
  * @see {@link https://github.com/lee-dohyun/store.front/issues/37}
+ * @see {@link https://github.com/lee-dohyun/store.front/issues/137}
  */
 export async function getRecentlyViewedProducts(ids: number[]): Promise<RecentlyViewedProduct[]> {
   const results = await Promise.all(
-    ids.map(async (id) => {
+    ids.map(async (id): Promise<RecentlyViewedProduct | null> => {
       try {
         const p: ProductDetail | null = await fetchProductApiOrNull(`/api/products/${id}`, { next: { revalidate: 300 } });
         if (!p) return null;
@@ -54,6 +61,12 @@ export async function getRecentlyViewedProducts(ids: number[]): Promise<Recently
           price: p.price,
           stockQuantity: p.stockQuantity,
           thumbnailUrl: p.images?.[0]?.imageUrl ?? null,
+          listPrice: p.listPrice ?? null,
+          ratingAvg: p.ratingAvg ?? null,
+          reviewCount: p.reviewCount ?? null,
+          shippingBadge: p.shippingBadge ?? null,
+          freeShipping: p.freeShipping ?? false,
+          brand: p.brand ?? null,
         };
       } catch (e) {
         console.error("[Home/recentlyViewed] 상품 조회 실패 - 속성: { id:", id, ", error:", e, "}");

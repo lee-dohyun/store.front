@@ -8,9 +8,10 @@ afterEach(() => {
 });
 
 describe("HomeQuickMenu", () => {
-  it("offers cart and customer-centre shortcuts", () => {
+  it("offers cart, wishlist, and customer-centre shortcuts", () => {
     render(<HomeQuickMenu />);
     expect(screen.getByRole("button", { name: "장바구니" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "찜 목록" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "고객센터" })).toBeInTheDocument();
   });
 
@@ -19,6 +20,8 @@ describe("HomeQuickMenu", () => {
     render(<HomeQuickMenu navigate={navigate} />);
     fireEvent.click(screen.getByRole("button", { name: "장바구니" }));
     expect(navigate).toHaveBeenCalledWith("https://product.posselect.com/cart");
+    fireEvent.click(screen.getByRole("button", { name: "찜 목록" }));
+    expect(navigate).toHaveBeenCalledWith("https://customer.posselect.com/mypage#wishlist");
     fireEvent.click(screen.getByRole("button", { name: "고객센터" }));
     expect(navigate).toHaveBeenCalledWith("/faq");
   });

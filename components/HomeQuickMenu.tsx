@@ -22,6 +22,12 @@ const CartIcon = () => (
   </svg>
 );
 
+const HeartIcon = () => (
+  <svg {...iconProps}>
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+  </svg>
+);
+
 const HeadsetIcon = () => (
   <svg {...iconProps}>
     <path d="M3 14v-3a9 9 0 0 1 18 0v3" />
@@ -38,6 +44,10 @@ const HeadsetIcon = () => (
  * "최근 본 상품"은 퀵메뉴에 넣지 않았다 — 메인 본문의 「최근 본 상품」 영역(`RecentlyViewedSection`)이 맡는다.
  * 그 영역은 posselect-shell 이 남기는 `.posselect.com` 쿠키(상품 ID)를 클라이언트에서 확인한 뒤
  * 값이 있을 때만 `GET /api/recently-viewed` 로 조회한다(store.front#37, #122).
+ *
+ * @author leedohyun
+ * @since 2026-12-25
+ * @see {@link https://github.com/lee-dohyun/store.front/issues/137}
  */
 export default function HomeQuickMenu({
   navigate = (href: string) => window.location.assign(href),
@@ -48,6 +58,7 @@ export default function HomeQuickMenu({
     <QuickMenu
       items={[
         { icon: <CartIcon />, label: "장바구니", onClick: () => navigate("https://product.posselect.com/cart") },
+        { icon: <HeartIcon />, label: "찜 목록", onClick: () => navigate("https://customer.posselect.com/mypage#wishlist") },
         { icon: <HeadsetIcon />, label: "고객센터", onClick: () => navigate("/faq") },
       ]}
       onScrollTop={() => window.scrollTo({ top: 0, behavior: "smooth" })}

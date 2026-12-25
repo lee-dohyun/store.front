@@ -47,6 +47,12 @@ interface ProductSummary {
   price: number;
   stockQuantity: number;
   thumbnailUrl: string | null;
+  listPrice?: number | null;
+  ratingAvg?: number | null;
+  reviewCount?: number | null;
+  shippingBadge?: string | null;
+  freeShipping?: boolean;
+  brand?: string | null;
 }
 
 interface Banner {
@@ -187,7 +193,16 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
           <RecentlyViewedSection />
 
           <section style={{ marginBottom: "var(--space-8)" }}>
-            <h2 style={{ fontSize: 20, fontWeight: "bold", marginBottom: "var(--space-4)" }}>베스트 상품</h2>
+            <div className="section-header">
+              <h2 className="section-header-title">베스트 상품</h2>
+              <Link
+                href="https://product.posselect.com/"
+                className="section-more-link"
+                aria-label="베스트 상품 전체보기"
+              >
+                전체보기 →
+              </Link>
+            </div>
             <ProductCardGrid products={bestProducts} />
           </section>
 
@@ -238,7 +253,16 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
           )}
 
           <section>
-            <h2 style={{ fontSize: 20, fontWeight: "bold", marginBottom: "var(--space-4)" }}>신상품</h2>
+            <div className="section-header">
+              <h2 className="section-header-title">신상품</h2>
+              <Link
+                href="https://product.posselect.com/?sort=latest"
+                className="section-more-link"
+                aria-label="신상품 전체보기"
+              >
+                전체보기 →
+              </Link>
+            </div>
             <ProductCardGrid products={newProducts} />
           </section>
 
@@ -250,9 +274,16 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
 
             return (
               <section key={categoryId} style={{ marginTop: "var(--space-8)" }}>
-                <h2 style={{ fontSize: 20, fontWeight: "bold", marginBottom: "var(--space-4)" }}>
-                  {categoryName}
-                </h2>
+                <div className="section-header">
+                  <h2 className="section-header-title">{categoryName}</h2>
+                  <Link
+                    href={`https://product.posselect.com/?category=${categoryId}`}
+                    className="section-more-link"
+                    aria-label={`${categoryName} 전체보기`}
+                  >
+                    전체보기 →
+                  </Link>
+                </div>
                 <ProductCardGrid products={products} />
               </section>
             );

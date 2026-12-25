@@ -1,25 +1,64 @@
-import { BlueprintCorners } from "@posselect/ui";
-import Image from "next/image";
-import Link from "next/link";
+import { ProductCard } from "@posselect/ui";
 import { WishlistButton } from "@/components/Wishlist";
 
+/**
+ * 상품 카드 렌더링에 필요한 최소 요약 타입.
+ *
+ * `product.api` 의 `ProductSummaryResponse` / `ProductResponse` 가 이미 제공하는 노출 속성
+ * (`listPrice`, `ratingAvg`, `reviewCount`, `shippingBadge`, `freeShipping`, `brand`)을 그대로 받아
+ * 별도 파생 저장 없이 화면에서 할인율과 노출 여부를 계산한다.
+ *
+ * @author leedohyun
+ * @since 2026-12-25
+ * @see {@link https://github.com/lee-dohyun/store.front/issues/137}
+ */
 export interface ProductCardItem {
   id: number;
   name: string;
   price: number;
   stockQuantity: number;
   thumbnailUrl: string | null;
+  listPrice?: number | null;
+  ratingAvg?: number | null;
+  reviewCount?: number | null;
+  shippingBadge?: string | null;
+  freeShipping?: boolean;
+  brand?: string | null;
+}
+
+/**
+ * 정가와 판매가로 정수 할인율을 계산한다.
+ *
+ * 할인율이 0% 로 반올림되는 미세 차이나 정가가 판매가 이하인 경우에는 `undefined` 를 돌려줘
+ * 무의미한 `0%` 배지와 취소선 가격이 노출되지 않게 한다.
+ *
+ * @author leedohyun
+ * @since 2026-12-25
+ * @see {@link https://github.com/lee-dohyun/store.front/issues/137}
+ */
+function computeDiscount(listPrice: number | null | undefined, price: number): {
+  originalPrice?: number;
+  discountRate?: number;
+} {
+  if (typeof listPrice !== "number" || listPrice <= price || listPrice <= 0 || price < 0) {
+    return {};
+  }
+  const rate = Math.round(((listPrice - price) / listPrice) * 100);
+  if (rate <= 0) return {};
+  return { originalPrice: listPrice, discountRate: rate };
 }
 
 /**
  * 메인 페이지 공용 상품 카드 그리드.
  *
  * 서버에서 ISR 로 렌더되는 베스트/신상품/카테고리 영역과 클라이언트에서 쿠키 기반으로 불러오는
- * 「최근 본 상품」 영역이 동일한 카드 마크업·찜 버튼을 유지하도록 추출했다.
+ * 「최근 본 상품」 영역이 `@posselect/ui` `<ProductCard>` 로 통일된 가격·평점·배송 배지를 쓰도록 한다.
+ * `<WishlistButton>` 은 `<a>` 안에 `<button>` 을 중첩하지 않기 위해 형제 요소로 유지한다.
  *
  * @author leedohyun
- * @since 2026-12-22
+ * @since 2026-12-25
  * @see {@link https://github.com/lee-dohyun/store.front/issues/122}
+ * @see {@link https://github.com/lee-dohyun/store.front/issues/137}
  */
 export default function ProductCardGrid({ products }: { products: ProductCardItem[] }) {
   if (products.length === 0) {
@@ -28,31 +67,36 @@ export default function ProductCardGrid({ products }: { products: ProductCardIte
 
   return (
     <div className="product-grid">
-      {products.map((p) => (
-        // 하트는 링크의 형제로 둔다 — <a> 안에 <button> 을 넣으면 유효하지 않은 HTML 이고 클릭이 링크로 샌다.
-        <div className="product-card-wrap" key={p.id}>
-          <Link href={`https://product.posselect.com/products/${p.id}`} style={{ textDecoration: "none", color: "inherit" }}>
-            <div className="card blueprint elev-sm" style={{ cursor: "pointer", height: "100%" }}>
-              <BlueprintCorners />
-              <div className="product-card-media" style={{ position: "relative", backgroundColor: "#f5f5f5" }}>
-                {p.thumbnailUrl ? (
-                  <Image src={p.thumbnailUrl} alt={p.name} fill style={{ objectFit: "cover" }} sizes="(max-width: 768px) 100vw, 33vw" />
-                ) : (
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>이미지 없음</div>
-                )}
-              </div>
-              <div className="product-card-body">
-                {p.stockQuantity <= 0 && <div className="card-kicker" style={{ color: "var(--color-danger)" }}>품절</div>}
-                <div className="card-title" style={{ fontSize: 14, marginTop: p.stockQuantity <= 0 ? "0.2rem" : "1.2rem" }}>
-                  {p.name}
-                </div>
-                <div className="card-meta product-card-price">{p.price.toLocaleString()}원</div>
-              </div>
-            </div>
-          </Link>
-          <WishlistButton productId={p.id} productName={p.name} />
-        </div>
-      ))}
+      {products.map((p) => {
+        const { originalPrice, discountRate } = computeDiscount(p.listPrice, p.price);
+        const hasReviews = typeof p.reviewCount === "number" && p.reviewCount > 0;
+        const rating = hasReviews && typeof p.ratingAvg === "number" && Number.isFinite(p.ratingAvg)
+          ? p.ratingAvg
+          : undefined;
+        const brand = typeof p.brand === "string" && p.brand.trim().length > 0 ? p.brand.trim() : null;
+
+        return (
+          // 하트는 링크(ProductCard)의 형제로 둔다 — <a> 안에 <button> 을 넣으면 유효하지 않은 HTML 이다.
+          <div className="product-card-wrap" key={p.id}>
+            <ProductCard
+              id={p.id}
+              name={p.name}
+              price={p.price}
+              thumbnailUrl={p.thumbnailUrl}
+              originalPrice={originalPrice}
+              discountRate={discountRate}
+              shippingBadge={p.shippingBadge ?? undefined}
+              isFreeShipping={Boolean(p.freeShipping)}
+              rating={rating}
+              reviewCount={hasReviews ? p.reviewCount! : undefined}
+              isSoldOut={p.stockQuantity <= 0}
+              href={`https://product.posselect.com/products/${p.id}`}
+            />
+            {brand && <div className="product-card-brand">{brand}</div>}
+            <WishlistButton productId={p.id} productName={p.name} />
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -41,6 +41,25 @@ describe("FAQ 서버 렌더(store.front#104)", () => {
     expect(screen.queryByText(faqData[0].question)).toBeNull();
     expect(screen.getByText(faqData[1].question)).toBeTruthy();
   });
+
+  it("키워드 검색이 카테고리 필터와 함께 동작하고 질문·답변을 모두 검색한다", () => {
+    render(<FaqList faqs={faqData} />);
+    const input = screen.getByRole("searchbox", { name: "자주 묻는 질문 검색" });
+
+    // 답변 본문 키워드 검색
+    fireEvent.change(input, { target: { value: "취소" } });
+    expect(screen.getByText(faqData[0].question)).toBeTruthy();
+    expect(screen.queryByText(faqData[1].question)).toBeNull();
+
+    // 카테고리 필터와 AND 결합 -> 일치 없음
+    fireEvent.click(screen.getByLabelText("회원"));
+    expect(screen.queryByText(faqData[0].question)).toBeNull();
+    expect(screen.getByText("검색 조건에 맞는 질문이 없습니다.")).toBeTruthy();
+
+    // 검색어 변경 -> 회원 분류 내 일치 항목 표시
+    fireEvent.change(input, { target: { value: "탈퇴" } });
+    expect(screen.getByText(faqData[1].question)).toBeTruthy();
+  });
 });
 
 describe("buildFaqJsonLd", () => {

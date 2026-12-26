@@ -67,6 +67,12 @@ describe("GET /api/recently-viewed", () => {
         price: 12000,
         stockQuantity: 5,
         thumbnailUrl: "https://image.posselect.com/12.png",
+        listPrice: null,
+        ratingAvg: null,
+        reviewCount: null,
+        shippingBadge: null,
+        freeShipping: false,
+        brand: null,
       },
       {
         id: 3,
@@ -74,6 +80,12 @@ describe("GET /api/recently-viewed", () => {
         price: 8000,
         stockQuantity: 0,
         thumbnailUrl: null,
+        listPrice: null,
+        ratingAvg: null,
+        reviewCount: null,
+        shippingBadge: null,
+        freeShipping: false,
+        brand: null,
       },
     ]);
   });

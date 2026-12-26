@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { pageMetadata } from "@/lib/site";
 import { getNotices } from "./api";
 import NoticesList from "./NoticesList";
@@ -13,5 +14,19 @@ export const metadata = pageMetadata({
 });
 
 export default async function NoticesPage() {
-  return <NoticesList notices={await getNotices()} />;
+  const notices = await getNotices();
+  return (
+    <Suspense
+      fallback={
+        <main style={{ minHeight: "60vh", background: "var(--color-bg)", color: "var(--color-text)" }}>
+          <div style={{ maxWidth: 760, margin: "0 auto", padding: "48px 24px 96px" }}>
+            <h1 style={{ marginBottom: 32 }}>공지사항</h1>
+            <p className="text-muted" style={{ fontSize: 14 }}>공지사항을 불러오는 중입니다...</p>
+          </div>
+        </main>
+      }
+    >
+      <NoticesList notices={notices} />
+    </Suspense>
+  );
 }

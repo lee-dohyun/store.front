@@ -18,6 +18,12 @@ export interface RecentlyViewedProduct {
   price: number;
   stockQuantity: number;
   thumbnailUrl: string | null;
+  listPrice?: number | null;
+  ratingAvg?: number | null;
+  reviewCount?: number | null;
+  shippingBadge?: string | null;
+  freeShipping?: boolean;
+  brand?: string | null;
 }
 
 /**

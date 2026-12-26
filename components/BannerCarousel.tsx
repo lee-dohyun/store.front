@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { BlueprintCorners } from "@posselect/ui";
@@ -15,53 +15,49 @@ interface Banner {
 }
 
 const SWIPE_THRESHOLD_PX = 50;
+const AUTO_ROTATE_INTERVAL_MS = 5000;
 
 // 배너 색은 관리자가 정한 값(DB)이라 밝을 수 있다(highlight-600 위 흰 글자는 4.1:1). 흰 글자가 읽히도록 조금 어둡게 깐다.
 const heroBackground = (bgColor: string) => `color-mix(in srgb, ${bgColor} 85%, black)`;
 
-// 서버 렌더·하이드레이션 중엔 false, 하이드레이션이 끝난 뒤 클라이언트에서만 true.
-// 랜덤 셔플을 서버와 클라이언트가 다르게 그리면 하이드레이션이 어긋나므로 이 시점 이후에만 섞는다.
-const subscribeNoop = () => () => {};
-
-// 시드가 같으면 결과가 같은 셔플(mulberry32). 렌더 중 Math.random() 을 직접 부르지 않기 위해 시드만 한 번 뽑는다.
-function shuffleWithSeed<T>(items: T[], seed: number): T[] {
-  let a = seed >>> 0;
-  const next = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(next() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-const useIsClient = () => useSyncExternalStore(subscribeNoop, () => true, () => false);
-
+/**
+ * 메인 페이지 프로모션 배너 캐러셀.
+ *
+ * 기존 클라이언트 랜덤 셔플은 하이드레이션 직후 배너가 바뀌며 깜박임(flash)을 유발해 제거하고
+ * SSR 과 동일한 결정론적 순서를 유지한다. WCAG 2.2.2 자동 회전 제어 기준을 충족하기 위해
+ * 데스크톱 이전/다음 버튼, hover/focus 일시정지, 명시적 재생/일시정지 토글을 제공하며
+ * 사용자의 모든 조작(점/스와이프/이전/다음) 시 5초 타이머를 초기화한다.
+ *
+ * @author leedohyun
+ * @since 2026-12-25
+ * @see {@link https://github.com/lee-dohyun/store.front/issues/137}
+ */
 export default function BannerCarousel({ initialBanners }: { initialBanners: Banner[] }) {
+  const banners = initialBanners;
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [timerResetKey, setTimerResetKey] = useState(0);
   const dragStartX = useRef<number | null>(null);
   const didSwipe = useRef(false);
 
-  const isClient = useIsClient();
-  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 32));
-  // Shuffle the banners on the client side for random, even exposure
-  const banners = useMemo(() => (isClient ? shuffleWithSeed(initialBanners, seed) : []), [isClient, initialBanners, seed]);
-
   useEffect(() => {
-    if (banners.length <= 1) return;
+    if (banners.length <= 1 || isPaused || isHovered || isFocused) return;
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % banners.length);
-    }, 5000);
+    }, AUTO_ROTATE_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [banners.length]);
+  }, [banners.length, isPaused, isHovered, isFocused, timerResetKey]);
+
+  const goToIndex = (index: number) => {
+    setCurrentIndex(index);
+    setTimerResetKey((k) => k + 1);
+  };
 
   const goToRelative = (offset: number) => {
     setCurrentIndex((prev) => (prev + offset + banners.length) % banners.length);
+    setTimerResetKey((k) => k + 1);
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -93,43 +89,49 @@ export default function BannerCarousel({ initialBanners }: { initialBanners: Ban
     }
   };
 
-  if (banners.length === 0) {
-    // Fallback to first banner for SSR or before client hydration
-    if (initialBanners.length > 0) {
-      const b = initialBanners[0];
-      return (
-        <Link href={b.link} style={{ textDecoration: "none" }}>
-          <div className="card blueprint elev-md hero" style={{ background: heroBackground(b.bgColor), cursor: "pointer", position: "relative" }}>
-            <BlueprintCorners />
-            <div className="hero-title" style={{ color: "#fff" }}>{b.title}</div>
-            <div className="hero-sub" style={{ color: "#fff" }}>{b.subtitle}</div>
-            {b.imageUrl && (
-              <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "50%", opacity: 0.2 }}>
-                <Image src={b.imageUrl} alt="" fill style={{ objectFit: "cover" }} />
-              </div>
-            )}
-          </div>
-        </Link>
-      );
+  const handleBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setIsFocused(false);
     }
-    return null;
-  }
+  };
 
-  const currentBanner = banners[currentIndex];
+  const stopControlPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+  };
+
+  if (banners.length === 0) return null;
+
+  const safeIndex = currentIndex % banners.length;
+  const currentBanner = banners[safeIndex];
+  const hasMultiple = banners.length > 1;
 
   return (
     <div
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="프로모션 배너"
       style={{ position: "relative", overflow: "hidden", borderRadius: "var(--radius-lg)", touchAction: "pan-y" }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={handleBlur}
     >
       <Link href={currentBanner.link} style={{ textDecoration: "none" }} onClick={handleLinkClick} draggable={false}>
-        <div className="card blueprint elev-md hero" style={{ background: heroBackground(currentBanner.bgColor), cursor: "pointer", transition: "background-color 0.5s ease" }}>
+        <div
+          className="card blueprint elev-md hero"
+          style={{ background: heroBackground(currentBanner.bgColor), cursor: "pointer", transition: "background-color 0.5s ease" }}
+        >
           <BlueprintCorners />
-          <div className="hero-title" style={{ color: "#fff", position: "relative", zIndex: 10 }}>{currentBanner.title}</div>
-          <div className="hero-sub" style={{ color: "#fff", position: "relative", zIndex: 10 }}>{currentBanner.subtitle}</div>
+          <div className="hero-title" style={{ color: "#fff", position: "relative", zIndex: 10 }}>
+            {currentBanner.title}
+          </div>
+          <div className="hero-sub" style={{ color: "#fff", position: "relative", zIndex: 10 }}>
+            {currentBanner.subtitle}
+          </div>
           {currentBanner.imageUrl && (
             <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "50%", opacity: 0.2 }}>
               <Image src={currentBanner.imageUrl} alt="" fill style={{ objectFit: "cover" }} />
@@ -137,22 +139,69 @@ export default function BannerCarousel({ initialBanners }: { initialBanners: Ban
           )}
         </div>
       </Link>
-      {banners.length > 1 && (
-        <div style={{ position: "absolute", bottom: "8px", left: "0", right: "0", display: "flex", justifyContent: "center", zIndex: 20 }}>
-          {banners.map((_, idx) => (
-            <button
-              key={idx}
-              onClick={(e) => {
-                e.preventDefault();
-                setCurrentIndex(idx);
-              }}
-              type="button"
-              className="hero-dot"
-              aria-current={currentIndex === idx}
-              aria-label={`배너 ${idx + 1} 보기`}
-            />
-          ))}
-        </div>
+
+      {hasMultiple && (
+        <>
+          <button
+            type="button"
+            className="hero-nav hero-nav-prev"
+            aria-label="이전 배너"
+            onPointerDown={stopControlPointerDown}
+            onClick={() => goToRelative(-1)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="hero-nav hero-nav-next"
+            aria-label="다음 배너"
+            onPointerDown={stopControlPointerDown}
+            onClick={() => goToRelative(1)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+
+          <div className="hero-controls">
+            {banners.map((_, idx) => (
+              <button
+                key={idx}
+                onPointerDown={stopControlPointerDown}
+                onClick={(e) => {
+                  e.preventDefault();
+                  goToIndex(idx);
+                }}
+                type="button"
+                className="hero-dot"
+                aria-current={safeIndex === idx}
+                aria-label={`배너 ${idx + 1} 보기`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="hero-play-toggle"
+            aria-pressed={isPaused}
+            aria-label={isPaused ? "배너 자동 재생" : "배너 자동 재생 일시정지"}
+            onPointerDown={stopControlPointerDown}
+            onClick={() => setIsPaused((prev) => !prev)}
+          >
+            {isPaused ? (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+            ) : (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" />
+                <rect x="14" y="4" width="4" height="16" />
+              </svg>
+            )}
+          </button>
+        </>
       )}
     </div>
   );

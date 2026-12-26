@@ -110,7 +110,7 @@ describe("HomePage ISR route", () => {
     expect(notFoundMock).toHaveBeenCalledTimes(1);
   });
 
-  it("renders initial SSR product names, prices, and mounts RecentlyViewedSection for 'main'", async () => {
+  it("renders initial SSR product names, prices, section '전체보기 →' links, and mounts RecentlyViewedSection for 'main'", async () => {
     mockProductApi();
 
     const element = await HomePage({ params: Promise.resolve({ slot: "main" }) });
@@ -121,6 +121,10 @@ describe("HomePage ISR route", () => {
     expect(screen.getByText("신선 딸기")).toBeInTheDocument();
     expect(screen.getByText("22,000원")).toBeInTheDocument();
     expect(screen.getByTestId("recently-viewed-client")).toBeInTheDocument();
+
+    expect(screen.getByRole("link", { name: "베스트 상품 전체보기" })).toHaveAttribute("href", "https://product.posselect.com/");
+    expect(screen.getByRole("link", { name: "신상품 전체보기" })).toHaveAttribute("href", "https://product.posselect.com/?sort=latest");
+    expect(screen.getByRole("link", { name: "식품 전체보기" })).toHaveAttribute("href", "https://product.posselect.com/?category=1");
   });
 
   it("propagates product-api errors instead of rendering an empty store (#41/#53 guard)", async () => {

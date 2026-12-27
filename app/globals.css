@@ -89,6 +89,9 @@
   color: var(--color-accent);
   text-decoration: none;
   white-space: nowrap;
+  /* 누르는 높이 20px → 28px(WCAG 2.5.8 최소 24px). 음수 여백으로 줄 높이는 그대로 둔다. */
+  padding-block: 4px;
+  margin-block: -4px;
 }
 .section-more-link:hover, .section-more-link:focus-visible { text-decoration: underline; }
 

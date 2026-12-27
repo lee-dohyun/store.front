@@ -16,8 +16,26 @@ function swipe(container: HTMLElement, startX: number, endX: number) {
   fireEvent.pointerUp(el, { clientX: endX, pointerId: 1 });
 }
 
+/** jsdom 에는 matchMedia 가 없다. 「동작 줄이기」 설정과, 화면을 보는 도중의 변경을 흉내 낸다. */
+function mockReducedMotion(initial: boolean) {
+  let matches = initial;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal("matchMedia", () => ({
+    get matches() {
+      return matches;
+    },
+    addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+    removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+  }));
+  return (next: boolean) => {
+    matches = next;
+    listeners.forEach((fn) => fn());
+  };
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
+  mockReducedMotion(false);
   // Element.setPointerCapture/releasePointerCapture are not implemented in jsdom.
   Element.prototype.setPointerCapture = vi.fn();
   Element.prototype.releasePointerCapture = vi.fn();
@@ -26,6 +44,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("BannerCarousel", () => {
@@ -140,6 +159,33 @@ describe("BannerCarousel", () => {
       vi.advanceTimersByTime(5000);
     });
     expect(screen.getByText("Banner 2")).toBeInTheDocument();
+  });
+
+  it("does not auto-rotate under prefers-reduced-motion until the user presses play", () => {
+    mockReducedMotion(true);
+    render(<BannerCarousel initialBanners={banners} />);
+
+    act(() => {
+      vi.advanceTimersByTime(15000);
+    });
+    expect(screen.getByText("Banner 1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "배너 자동 재생" }));
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByText("Banner 2")).toBeInTheDocument();
+  });
+
+  it("stops rotating when prefers-reduced-motion is turned on while viewing", () => {
+    const setReducedMotion = mockReducedMotion(false);
+    render(<BannerCarousel initialBanners={banners} />);
+
+    act(() => setReducedMotion(true));
+    act(() => {
+      vi.advanceTimersByTime(15000);
+    });
+    expect(screen.getByText("Banner 1")).toBeInTheDocument();
   });
 
   it("resets the 5s auto-rotation timer when clicking a dot, clicking Prev/Next, or swiping", () => {

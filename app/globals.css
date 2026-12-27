@@ -24,7 +24,8 @@
 
 .hero {
   height: 180px;
-  padding: 0 var(--space-8);
+  /* 좌우 화살표(폭 36px + 가장자리 여백)가 글자를 덮지 않을 만큼 띄운다(store.front#135). */
+  padding: 0 calc(36px + 2 * var(--space-3));
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -33,6 +34,14 @@
 }
 .hero-title { font-family: var(--font-heading); font-weight: 600; font-size: 24px; }
 .hero-sub { font-size: 14px; margin-top: var(--space-2); }
+/* 배너 사진은 왼쪽 절반에 제목이 그려져 있다. 배너 전체 폭에 깔고 글자가 없는 오른쪽만 보여 준다(store.front#135). */
+.hero-image {
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+  mask-image: linear-gradient(to right, transparent 50%, #000 65%);
+}
+.hero-image img { object-fit: cover; object-position: right center; }
 
 /* 카드(링크) 위에 찜 하트를 띄우고 브랜드 줄을 하단에 정렬하기 위한 래퍼.
    @posselect/ui .product-card 의 flex 레이아웃을 덮어쓰지 않도록 display: block 을 두지 않는다. */
@@ -92,6 +101,9 @@
   color: var(--color-accent);
   text-decoration: none;
   white-space: nowrap;
+  /* 누르는 높이 20px → 28px(WCAG 2.5.8 최소 24px). 음수 여백으로 줄 높이는 그대로 둔다. */
+  padding-block: 4px;
+  margin-block: -4px;
 }
 .section-more-link:hover, .section-more-link:focus-visible { text-decoration: underline; }
 
@@ -121,7 +133,6 @@
   .hero-sub { font-size: 12px; }
 
   .product-card-price { font-size: 15px; }
-  .hero-nav { display: none; }
 }
 
 /* 배너 데스크톱 이전/다음 버튼 */
@@ -144,6 +155,8 @@
 .hero-nav:hover, .hero-nav:focus-visible { background: rgba(0, 0, 0, 0.7); }
 .hero-nav-prev { left: var(--space-3); }
 .hero-nav-next { right: var(--space-3); }
+/* 휴대폰은 밀어서 넘긴다. 위 .hero-nav 의 display 보다 뒤에 있어야 적용된다. */
+@media (max-width: 768px) { .hero-nav { display: none; } }
 
 /* 배너 컨트롤 바(이동 점 + 자동 재생 토글). 터치 영역 최소 24px(WCAG 2.2 target size). */
 .hero-controls {

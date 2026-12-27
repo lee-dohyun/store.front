@@ -73,9 +73,11 @@ interface AdCampaign {
   sponsorName: string;
 }
 
+// 실제 동작과 같은 문구만 둔다(store.front#136). 앞의 둘은 배송·환불 안내(/shipping)와 order.api ClaimCommitter 규칙이다.
+// 결제 인증(gateway#319)과 "검수한 상품만 판매"는 사실이 아니라 뺐다 — 자사 상품은 검수를 거치지 않는다.
 const TRUST_POINTS = [
-  "안전결제 인증 완료",
-  "품질 검수를 통과한 상품만 판매",
+  "출고 전 취소는 즉시 환불",
+  "배송 완료 후 7일 이내 반품 신청",
   "고객센터 평일 09:00~18:00 운영",
 ];
 
@@ -125,7 +127,7 @@ async function getAdCampaign(): Promise<AdCampaign | null> {
   return {
     id: 999,
     title: "PosSelect 파트너사 모집",
-    subtitle: "지금 바로 입점하고 수수료 0% 혜택을 누리세요!",
+    subtitle: "입점을 원하는 판매자의 문의를 받고 있습니다.",
     link: "/partners",
     bgColor: "#2a2a2a",
     sponsorName: "PosSelect Partners",

@@ -45,6 +45,8 @@ const HeadsetIcon = () => (
  * 그 영역은 posselect-shell 이 남기는 `.posselect.com` 쿠키(상품 ID)를 클라이언트에서 확인한 뒤
  * 값이 있을 때만 `GET /api/recently-viewed` 로 조회한다(store.front#37, #122).
  *
+ * "찜 목록"은 회원·비회원 모두 product 의 `/wishlist` 로 보낸다. 회원이면 그 화면이 마이페이지로 넘긴다(gateway#479).
+ *
  * @author leedohyun
  * @since 2026-12-25
  * @see {@link https://github.com/lee-dohyun/store.front/issues/137}
@@ -58,7 +60,7 @@ export default function HomeQuickMenu({
     <QuickMenu
       items={[
         { icon: <CartIcon />, label: "장바구니", onClick: () => navigate("https://product.posselect.com/cart") },
-        { icon: <HeartIcon />, label: "찜 목록", onClick: () => navigate("https://customer.posselect.com/mypage#wishlist") },
+        { icon: <HeartIcon />, label: "찜 목록", onClick: () => navigate("https://product.posselect.com/wishlist") },
         { icon: <HeadsetIcon />, label: "고객센터", onClick: () => navigate("/faq") },
       ]}
       onScrollTop={() => window.scrollTo({ top: 0, behavior: "smooth" })}

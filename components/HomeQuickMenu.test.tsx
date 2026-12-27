@@ -21,7 +21,7 @@ describe("HomeQuickMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "장바구니" }));
     expect(navigate).toHaveBeenCalledWith("https://product.posselect.com/cart");
     fireEvent.click(screen.getByRole("button", { name: "찜 목록" }));
-    expect(navigate).toHaveBeenCalledWith("https://customer.posselect.com/mypage#wishlist");
+    expect(navigate).toHaveBeenCalledWith("https://product.posselect.com/wishlist");
     fireEvent.click(screen.getByRole("button", { name: "고객센터" }));
     expect(navigate).toHaveBeenCalledWith("/faq");
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { BlueprintCorners } from "@posselect/ui";
@@ -20,6 +20,14 @@ const AUTO_ROTATE_INTERVAL_MS = 5000;
 // 배너 색은 관리자가 정한 값(DB)이라 밝을 수 있다(highlight-600 위 흰 글자는 4.1:1). 흰 글자가 읽히도록 조금 어둡게 깐다.
 const heroBackground = (bgColor: string) => `color-mix(in srgb, ${bgColor} 85%, black)`;
 
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+const subscribeReducedMotion = (onChange: () => void) => {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+
 /**
  * 메인 페이지 프로모션 배너 캐러셀.
  *
@@ -27,6 +35,7 @@ const heroBackground = (bgColor: string) => `color-mix(in srgb, ${bgColor} 85%, 
  * SSR 과 동일한 결정론적 순서를 유지한다. WCAG 2.2.2 자동 회전 제어 기준을 충족하기 위해
  * 데스크톱 이전/다음 버튼, hover/focus 일시정지, 명시적 재생/일시정지 토글을 제공하며
  * 사용자의 모든 조작(점/스와이프/이전/다음) 시 5초 타이머를 초기화한다.
+ * 기기에서 「동작 줄이기」를 켜면 멈춘 채로 시작하고, 재생 버튼을 직접 눌렀을 때만 넘어간다(store.front#135).
  *
  * @author leedohyun
  * @since 2026-12-25
@@ -35,7 +44,14 @@ const heroBackground = (bgColor: string) => `color-mix(in srgb, ${bgColor} 85%, 
 export default function BannerCarousel({ initialBanners }: { initialBanners: Banner[] }) {
   const banners = initialBanners;
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  // null 이면 사용자가 아직 고르지 않은 것이라 기기 설정을 따른다.
+  const [pausedByUser, setPausedByUser] = useState<boolean | null>(null);
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const isPaused = pausedByUser ?? prefersReducedMotion;
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [timerResetKey, setTimerResetKey] = useState(0);
@@ -133,8 +149,17 @@ export default function BannerCarousel({ initialBanners }: { initialBanners: Ban
             {currentBanner.subtitle}
           </div>
           {currentBanner.imageUrl && (
-            <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "50%", opacity: 0.2 }}>
-              <Image src={currentBanner.imageUrl} alt="" fill style={{ objectFit: "cover" }} />
+            <div className="hero-image">
+              {/* key 가 없으면 다음 사진이 올 때까지 앞 배너의 사진이 남는다. */}
+              <Image
+                key={currentBanner.id}
+                src={currentBanner.imageUrl}
+                alt=""
+                fill
+                sizes="(max-width: 1200px) 100vw, 1200px"
+                // 첫 배너 사진은 첫 화면에서 가장 큰 콘텐츠(LCP)라 지연 로딩하지 않는다.
+                preload={safeIndex === 0}
+              />
             </div>
           )}
         </div>
@@ -188,7 +213,7 @@ export default function BannerCarousel({ initialBanners }: { initialBanners: Ban
             aria-pressed={isPaused}
             aria-label={isPaused ? "배너 자동 재생" : "배너 자동 재생 일시정지"}
             onPointerDown={stopControlPointerDown}
-            onClick={() => setIsPaused((prev) => !prev)}
+            onClick={() => setPausedByUser(!isPaused)}
           >
             {isPaused ? (
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

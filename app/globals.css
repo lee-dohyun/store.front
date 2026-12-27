@@ -32,15 +32,7 @@
   background: var(--color-accent);
   color: #fff;
 }
-/* 로고 느낌의 배너 제목 전용 글꼴(store.front#140). 한글은 KS X 1001 의 2,350자뿐이라 없는 글자는 제목 글꼴로 표시된다. */
-@font-face {
-  font-family: "PosSelect Sans";
-  src: url("./fonts/PosSelectSans-BlackItalic.woff2") format("woff2");
-  font-weight: 900;
-  font-style: italic;
-  font-display: swap;
-}
-.hero-title { font-family: "PosSelect Sans", var(--font-heading); font-weight: 900; font-style: italic; font-size: 24px; }
+.hero-title { font-family: var(--font-heading); font-weight: 900; font-size: 24px; }
 .hero-sub { font-size: 14px; margin-top: var(--space-2); }
 /* 배너 사진은 왼쪽 절반에 제목이 그려져 있다. 배너 전체 폭에 깔고 글자가 없는 오른쪽만 보여 준다(store.front#135). */
 .hero-image {
@@ -202,3 +194,11 @@
 posselect-header:not(:defined) { display: block; min-height: 154px; }
 @media (max-width: 768px) { posselect-header:not(:defined) { min-height: 146px; } }
 @media (max-width: 480px) { posselect-header:not(:defined) { min-height: 200px; } }
+
+/* 글꼴 안내 페이지(/font, store.front#140) */
+.font-sample { overflow-wrap: anywhere; word-break: keep-all; font-size: 28px; line-height: 1.35; margin: 0; }
+.font-sample-brand { font-size: 44px; line-height: 1.25; }
+@media (max-width: 768px) {
+  .font-sample { font-size: 21px; }
+  .font-sample-brand { font-size: 32px; }
+}

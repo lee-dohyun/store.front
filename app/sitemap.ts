@@ -31,6 +31,7 @@ const STATIC_PATHS = [
   "/careers",
   "/partners",
   "/ads",
+  "/font",
   "/terms",
   "/privacy",
 ];

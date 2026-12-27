@@ -136,4 +136,12 @@ describe("HomePage ISR route", () => {
       /Failed to fetch from product\.api: 503/,
     );
   });
+
+  it("근거 없는 안내 문구를 보여 주지 않는다 (store.front#136)", async () => {
+    mockProductApi();
+    const { container } = render(await HomePage({ params: Promise.resolve({ slot: "main" }) }));
+
+    expect(container.textContent).not.toMatch(/안전결제 인증|수수료 0%|검수를 통과한 상품만/);
+    expect(screen.getByText(/출고 전 취소는 즉시 환불/)).toBeInTheDocument();
+  });
 });

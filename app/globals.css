@@ -62,6 +62,18 @@
   color: var(--color-neutral-600); cursor: pointer;
 }
 .wish-button:hover, .wish-button[aria-pressed="true"] { color: var(--color-accent); border-color: var(--color-accent); }
+/* 화면 아래쪽 안내. 휴대폰 하단 탭바(56px) 위에 놓는다. */
+.wish-notice {
+  position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 901;
+  width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: var(--space-3);
+  display: flex; align-items: center; gap: var(--space-3);
+  background: var(--color-bg); color: var(--color-text);
+  border: 1px solid var(--color-divider); box-shadow: var(--shadow-md);
+}
+.wish-notice button {
+  flex: none; min-width: 48px; min-height: 32px;
+  border: 1px solid var(--color-divider); background: transparent; color: inherit; cursor: pointer;
+}
 
 .section-header {
   display: flex;

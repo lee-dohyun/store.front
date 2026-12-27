@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({ title: "PosSelect Sans 글꼴", path: "/font" });
 
-const DOWNLOAD_PATH = "/downloads/PosSelectSans-0.300.zip";
+const DOWNLOAD_PATH = "/downloads/PosSelectSans-0.310.zip";
 
 const WEIGHTS = [
   { name: "Regular", weight: 400, use: "본문" },

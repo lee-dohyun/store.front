@@ -4,7 +4,7 @@ import { WishlistProvider, WishlistButton } from "./Wishlist";
 
 type Call = { url: string; method: string };
 
-/** `/api/wishlists/**` 만 흉내 내는 fetch. `idsStatus` 가 200 이 아니면 비로그인으로 본다. */
+/** `/api/wishlists/**` 만 흉내 내는 fetch. 로그인 여부는 응답에 드러나지 않는다. */
 function mockFetch({ idsStatus = 200, ids = [] as number[], writeStatus = 200 } = {}) {
   const calls: Call[] = [];
   const fn = vi.fn(async (url: string, init?: RequestInit) => {
@@ -13,7 +13,7 @@ function mockFetch({ idsStatus = 200, ids = [] as number[], writeStatus = 200 } 
     if (method === "GET") {
       return { ok: idsStatus === 200, status: idsStatus, json: async () => ids } as Response;
     }
-    return { ok: writeStatus === 200, status: writeStatus, json: async () => 1 } as Response;
+    return { ok: writeStatus === 200, status: writeStatus, json: async () => 1, text: async () => "비회원은 100개까지 찜할 수 있습니다." } as Response;
   });
   vi.stubGlobal("fetch", fn);
   return calls;
@@ -67,17 +67,60 @@ describe("Wishlist", () => {
     expect(calls[1]).toEqual({ url: "/api/wishlists/2", method: "DELETE" });
   });
 
-  it("sends a logged-out user to login, coming back to the current page", async () => {
-    const calls = mockFetch({ idsStatus: 400 });
+  it("sends the user to login only when the session has expired", async () => {
+    mockFetch({ idsStatus: 401, writeStatus: 401 });
     const navigate = renderCards();
+
+    fireEvent.click(screen.getByRole("button", { name: "사과 찜하기" }));
+
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        `https://customer.posselect.com/login?redirect_uri=${encodeURIComponent(window.location.href)}`,
+      ),
+    );
+    expect(screen.getByRole("button", { name: "사과 찜하기" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("keeps the heart when the product was already wishlisted elsewhere", async () => {
+    const calls = mockFetch({ writeStatus: 409 });
+    renderCards();
     await waitFor(() => expect(calls).toHaveLength(1));
 
     fireEvent.click(screen.getByRole("button", { name: "사과 찜하기" }));
 
-    expect(navigate).toHaveBeenCalledWith(
-      `https://customer.posselect.com/login?redirect_uri=${encodeURIComponent(window.location.href)}`,
-    );
-    expect(calls).toHaveLength(1); // 쓰기 요청은 보내지 않는다
+    await waitFor(() => expect(calls).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByRole("button", { name: "사과 찜 해제" })).toBeInTheDocument();
+  });
+
+  it("keeps a heart pressed before the first lookup finishes", async () => {
+    let answer: (ids: number[]) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) =>
+      init?.method
+        ? Promise.resolve({ ok: true, status: 200 } as Response)
+        : new Promise((resolve) => {
+            answer = (ids) => resolve({ ok: true, status: 200, json: async () => ids } as Response);
+          }),
+    ));
+    renderCards();
+
+    fireEvent.click(screen.getByRole("button", { name: "사과 찜하기" }));
+    answer([2]); // 사과를 누르기 전의 상태
+
+    expect(await screen.findByRole("button", { name: "배 찜 해제" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "사과 찜 해제" })).toBeInTheDocument();
+  });
+
+  it("explains the guest limit and puts the heart back", async () => {
+    mockFetch({ writeStatus: 422 });
+    renderCards();
+
+    fireEvent.click(screen.getByRole("button", { name: "사과 찜하기" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("비회원은 100개까지");
+    expect(screen.getByRole("button", { name: "사과 찜하기" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("puts the heart back when the server rejects the change", async () => {

@@ -50,7 +50,7 @@ describe("getRecentlyViewedProducts", () => {
     return new Response(body === undefined ? null : JSON.stringify(body), { status });
   }
 
-  it("keeps cookie order, maps the first image and skips 404 and failing products", async () => {
+  it("keeps cookie order, maps the first image and display fields, and skips 404 and failing products", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal(
       "fetch",
@@ -58,15 +58,51 @@ describe("getRecentlyViewedProducts", () => {
         if (url.endsWith("/api/products/3")) return respond(200, { id: 3, name: "C", price: 300, stockQuantity: 0, images: [] });
         if (url.endsWith("/api/products/7")) return respond(404);
         if (url.endsWith("/api/products/8")) return respond(500);
-        return respond(200, { id: 12, name: "A", price: 1200, stockQuantity: 4, images: [{ imageUrl: "https://image.posselect.com/a.png" }] });
+        return respond(200, {
+          id: 12,
+          name: "A",
+          price: 1200,
+          listPrice: 1500,
+          ratingAvg: 4.5,
+          reviewCount: 10,
+          shippingBadge: "최적 배송",
+          freeShipping: true,
+          brand: "포스셀렉트",
+          stockQuantity: 4,
+          images: [{ imageUrl: "https://image.posselect.com/a.png" }],
+        });
       }),
     );
 
     const products = await getRecentlyViewedProducts([12, 7, 8, 3]);
 
     expect(products).toEqual([
-      { id: 12, name: "A", price: 1200, stockQuantity: 4, thumbnailUrl: "https://image.posselect.com/a.png" },
-      { id: 3, name: "C", price: 300, stockQuantity: 0, thumbnailUrl: null },
+      {
+        id: 12,
+        name: "A",
+        price: 1200,
+        stockQuantity: 4,
+        thumbnailUrl: "https://image.posselect.com/a.png",
+        listPrice: 1500,
+        ratingAvg: 4.5,
+        reviewCount: 10,
+        shippingBadge: "최적 배송",
+        freeShipping: true,
+        brand: "포스셀렉트",
+      },
+      {
+        id: 3,
+        name: "C",
+        price: 300,
+        stockQuantity: 0,
+        thumbnailUrl: null,
+        listPrice: null,
+        ratingAvg: null,
+        reviewCount: null,
+        shippingBadge: null,
+        freeShipping: false,
+        brand: null,
+      },
     ]);
   });
 });

@@ -47,6 +47,12 @@ interface ProductSummary {
   price: number;
   stockQuantity: number;
   thumbnailUrl: string | null;
+  listPrice?: number | null;
+  ratingAvg?: number | null;
+  reviewCount?: number | null;
+  shippingBadge?: string | null;
+  freeShipping?: boolean;
+  brand?: string | null;
 }
 
 interface Banner {
@@ -67,9 +73,11 @@ interface AdCampaign {
   sponsorName: string;
 }
 
+// 실제 동작과 같은 문구만 둔다(store.front#136). 앞의 둘은 배송·환불 안내(/shipping)와 order.api ClaimCommitter 규칙이다.
+// 결제 인증(gateway#319)과 "검수한 상품만 판매"는 사실이 아니라 뺐다 — 자사 상품은 검수를 거치지 않는다.
 const TRUST_POINTS = [
-  "안전결제 인증 완료",
-  "품질 검수를 통과한 상품만 판매",
+  "출고 전 취소는 즉시 환불",
+  "배송 완료 후 7일 이내 반품 신청",
   "고객센터 평일 09:00~18:00 운영",
 ];
 
@@ -119,7 +127,7 @@ async function getAdCampaign(): Promise<AdCampaign | null> {
   return {
     id: 999,
     title: "PosSelect 파트너사 모집",
-    subtitle: "지금 바로 입점하고 수수료 0% 혜택을 누리세요!",
+    subtitle: "입점을 원하는 판매자의 문의를 받고 있습니다.",
     link: "/partners",
     bgColor: "#2a2a2a",
     sponsorName: "PosSelect Partners",
@@ -155,10 +163,12 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
   const categoryTiles = topLevelCategoryLinks(categories).map((c) => ({ ...c, icon: <CategoryIcon name={c.label} /> }));
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg)", color: "var(--color-text)" }}>
+    <main style={{ minHeight: "100vh", background: "var(--color-bg)", color: "var(--color-text)" }}>
+      <h1 className="sr-only">PosSelect 쇼핑몰</h1>
       {/* 신뢰 안내 바 */}
       <div className="trust-bar">
-        <div className="container trust-bar-items">
+        {/* 좁은 화면에서 가로로 스크롤되므로 키보드로도 닿아야 한다(gateway#421). */}
+        <div className="container trust-bar-items" role="region" aria-label="쇼핑 안내" tabIndex={0}>
           {TRUST_POINTS.map((t) => (
             <span key={t} className="trust-bar-item">
               ✓ {t}
@@ -176,16 +186,25 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
 
       {/* 대분류 카테고리 바로가기 */}
       <div className="container" style={{ marginBlock: "var(--space-6)" }}>
-        <CategoryTiles items={categoryTiles} />
+        <CategoryTiles items={categoryTiles} label="카테고리 바로가기" />
       </div>
 
       {/* 상품 그리드 */}
       <WishlistProvider>
-        <main className="container" style={{ paddingBottom: 60 }}>
+        <div className="container" style={{ paddingBottom: 60 }}>
           <RecentlyViewedSection />
 
           <section style={{ marginBottom: "var(--space-8)" }}>
-            <h2 style={{ fontSize: 20, fontWeight: "bold", marginBottom: "var(--space-4)" }}>베스트 상품</h2>
+            <div className="section-header">
+              <h2 className="section-header-title">베스트 상품</h2>
+              <Link
+                href="https://product.posselect.com/"
+                className="section-more-link"
+                aria-label="베스트 상품 전체보기"
+              >
+                전체보기 →
+              </Link>
+            </div>
             <ProductCardGrid products={bestProducts} />
           </section>
 
@@ -236,7 +255,16 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
           )}
 
           <section>
-            <h2 style={{ fontSize: 20, fontWeight: "bold", marginBottom: "var(--space-4)" }}>신상품</h2>
+            <div className="section-header">
+              <h2 className="section-header-title">신상품</h2>
+              <Link
+                href="https://product.posselect.com/?sort=latest"
+                className="section-more-link"
+                aria-label="신상품 전체보기"
+              >
+                전체보기 →
+              </Link>
+            </div>
             <ProductCardGrid products={newProducts} />
           </section>
 
@@ -248,17 +276,24 @@ export default async function HomePage({ params }: { params: Promise<{ slot: str
 
             return (
               <section key={categoryId} style={{ marginTop: "var(--space-8)" }}>
-                <h2 style={{ fontSize: 20, fontWeight: "bold", marginBottom: "var(--space-4)" }}>
-                  {categoryName}
-                </h2>
+                <div className="section-header">
+                  <h2 className="section-header-title">{categoryName}</h2>
+                  <Link
+                    href={`https://product.posselect.com/?category=${categoryId}`}
+                    className="section-more-link"
+                    aria-label={`${categoryName} 전체보기`}
+                  >
+                    전체보기 →
+                  </Link>
+                </div>
                 <ProductCardGrid products={products} />
               </section>
             );
           })}
-        </main>
+        </div>
       </WishlistProvider>
 
       <HomeQuickMenu />
-    </div>
+    </main>
   );
 }

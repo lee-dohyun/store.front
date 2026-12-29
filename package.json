@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/sync-guides.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -12,8 +12,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@posselect/ui": "github:lee-dohyun/posselect-ui#v0.2.0",
-    "next": "16.4.5",
+    "@posselect/ui": "github:lee-dohyun/posselect-ui#v0.4.1",
+    "next": "16.5.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -28,7 +28,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.5.3",
     "eslint-plugin-sonarjs": "^4.2.3",
     "jsdom": "^30.0.1",
     "tailwindcss": "^4",

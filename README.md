@@ -32,7 +32,6 @@ app/page.tsx (SSR, revalidate 300~600s)
 - 조회 실패는 전부 `catch` 후 빈 배열/빈 객체로 처리된다 → **인프라가 막혀도 에러가 아니라 "상품 없음"으로
   보인다.** 화면이 비면 `~/msa/customer/networkpolicy.yaml`의 `allow-product-api`에 `app: store-front`가
   있는지부터 확인할 것(2026-08-20 장애 원인).
-- `app/api/store/main/*` 라우트 핸들러는 목업이며 현재 어디에서도 호출되지 않는다.
 
 ## 게이트웨이 경유 구조
 
